@@ -11,6 +11,7 @@ public import TauCeti.LinearAlgebra.SymmetricAlgebra.Grading
 public import TauCeti.RingTheory.Ideal.AssociatedGraded
 public import TauCeti.RingTheory.Regular.RegularSequence
 
+import TauCeti.Algebra.MvPolynomial.Eval
 import TauCeti.LinearAlgebra.SymmetricAlgebra.BasisComparison
 import TauCeti.RingTheory.Regular.QuasiRegular
 
@@ -73,15 +74,12 @@ theorem coeff_mem_of_eval_mem_pow_succ {rs : List R} (h : IsWeaklyRegular R rs) 
     {F : MvPolynomial (Fin rs.length) R} (hF : F.IsHomogeneous ν)
     (hFa : F.eval (fun i ↦ rs[i]) ∈ ofList rs ^ (ν + 1)) (e : Fin rs.length →₀ ℕ) :
     F.coeff e ∈ ofList rs := by
-  have hc : ∀ d ∈ F.coeff.support, d.degree = ν := fun d hd ↦ by
-    rw [Finsupp.degree_eq_weight_one]
-    exact hF (Finsupp.mem_support_iff.mp hd)
   have hsum : (F.coeff.sum fun d r ↦ (∏ i : Fin rs.length, rs[i] ^ d i) • r) =
       F.eval (fun i ↦ rs[i]) := by
-    rw [MvPolynomial.eval_eq', Finsupp.sum]
-    exact Finset.sum_congr (MvPolynomial.finsupp_support_eq_support F) fun d _ ↦ by
-      rw [smul_eq_mul, mul_comm]
-  have hmem := h.mem_ofList_smul_top_of_sum_smul_mem_pow_succ (c := F.coeff) hc
+    rw [MvPolynomial.eval_eq_coeff_sum_prod_pow_smul]
+    simp only [Finsupp.prod_pow]
+  have hmem := h.mem_ofList_smul_top_of_sum_smul_mem_pow_succ (c := F.coeff)
+    (MvPolynomial.isHomogeneous_iff_forall_mem_coeff_support_degree.mp hF)
     (by rwa [hsum, Ideal.smul_eq_mul, Ideal.mul_top]) e
   rwa [Ideal.smul_eq_mul, Ideal.mul_top] at hmem
 

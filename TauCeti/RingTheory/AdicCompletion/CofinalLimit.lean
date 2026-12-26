@@ -377,9 +377,7 @@ theorem linearMapOfPowSMulTopLe_map {N : Type*} [AddCommGroup N] [Module R N]
   rw [linearMapOfPowSMulTopLe_val hN hk₂', map_val_apply, map_val_apply,
     linearMapOfPowSMulTopLe_val hM hk₁']
   obtain ⟨m, hm⟩ := Submodule.Quotient.mk_surjective _ (x.val (max k₁ k₂))
-  rw [← hm, LinearMap.reduceModIdeal_apply, ← Submodule.mkQ_apply, Submodule.factor_mk,
-    ← Submodule.mkQ_apply, Submodule.factor_mk, Submodule.mkQ_apply, Submodule.mkQ_apply,
-    LinearMap.reduceModIdeal_apply]
+  simp only [← hm, LinearMap.reduceModIdeal_apply, Submodule.mapQ_apply, LinearMap.id_apply]
 
 /-- Two ideals with mutually cofinal filtrations on `M` have canonically `R`-linearly isomorphic
 adic completions on `M`. -/
@@ -498,11 +496,20 @@ theorem linearMapOfPowLe_eq_ofPowLe (hIJ : ∃ k : ℕ, I ^ k ≤ J) (x : AdicCo
     linearMapOfPowLe hIJ x = ofPowLe hIJ x := by
   refine ext_evalₐ fun n ↦ ?_
   obtain ⟨k, hk⟩ := Ideal.exists_pow_le_pow hIJ n
-  rw [evalₐ_ofPowLe, toQuotient_eq I _ hk, RingHom.comp_apply, AlgHom.toRingHom_eq_coe,
-    RingHom.coe_coe, ← factor_eval_eq_evalₐ J _ (le_of_eq (Ideal.mul_top _)),
-    ← factor_eval_eq_evalₐ I x (le_of_eq (Ideal.mul_top _)), eval_apply, eval_apply,
-    linearMapOfPowLe_val hIJ hk, ← Submodule.factor_eq_factor hk,
-    Submodule.factor_comp_apply, Submodule.factor_comp_apply]
+  have hI : I ^ k • (⊤ : Submodule R R) ≤ I ^ k := (Ideal.mul_top _).le
+  have hJ : J ^ n • (⊤ : Submodule R R) ≤ J ^ n := (Ideal.mul_top _).le
+  have heval : evalₐ J n (linearMapOfPowLe hIJ x) = Ideal.Quotient.factor hk (evalₐ I k x) := by
+    calc evalₐ J n (linearMapOfPowLe hIJ x)
+        = Submodule.factor hJ (eval J R n (linearMapOfPowLe hIJ x)) :=
+          (factor_eval_eq_evalₐ J (linearMapOfPowLe hIJ x) hJ).symm
+      _ = Submodule.factor hJ (Submodule.factor (Submodule.smul_mono_left hk) (x.val k)) := by
+          rw [eval_apply, linearMapOfPowLe_val hIJ hk]
+      _ = Submodule.factor hk (Submodule.factor hI (x.val k)) := by
+          rw [Submodule.factor_comp_apply, Submodule.factor_comp_apply]
+      _ = Ideal.Quotient.factor hk (evalₐ I k x) := by
+          rw [← eval_apply (I := I), factor_eval_eq_evalₐ I x hI, Submodule.factor_eq_factor hk]
+  rw [heval, evalₐ_ofPowLe, toQuotient_eq I _ hk, RingHom.comp_apply, AlgHom.toRingHom_eq_coe,
+    RingHom.coe_coe]
 
 /-- As an `R`-linear map, `ofPowLe` equals `linearMapOfPowLe`. -/
 @[simp]
@@ -588,8 +595,7 @@ theorem linearEquivOfSMulTopEq_val
   rw [linearEquivOfSMulTopEq, linearEquivOfPowSMulTopLe_apply,
     linearMapOfPowSMulTopLe_val _ ((Commute.all I J).pow_smul_eq_pow_smul h n).le]
   obtain ⟨a, ha⟩ := Submodule.Quotient.mk_surjective _ (x.val n)
-  rw [← ha, ← Submodule.mkQ_apply, Submodule.factor_mk, Submodule.mkQ_apply, Submodule.mkQ_apply,
-    Submodule.quotEquivOfEq_mk]
+  simp only [← ha, Submodule.mapQ_apply, LinearMap.id_apply, Submodule.quotEquivOfEq_mk]
 
 /-- `linearEquivOfSMulTopEq` commutes with `AdicCompletion.of`. -/
 @[simp]

@@ -20,6 +20,7 @@ import TauCeti.RingTheory.RootsOfUnity.Orthogonality
 import TauCeti.Algebra.Order.Antidiag.Finsupp.Equiv
 import TauCeti.RingTheory.MvPolynomial.Initial.Weight
 import TauCeti.Algebra.MvPolynomial.Division
+import TauCeti.Algebra.MvPolynomial.Eval
 import TauCeti.Algebra.MvPolynomial.Rename
 import TauCeti.Algebra.MvPolynomial.Units
 import TauCeti.Data.Finsupp.Weight
@@ -101,6 +102,8 @@ injection omits a single variable `i`, every homogeneous polynomial of degree `d
 `rename f (p.killCompl hf) + X i * q`
 (`MvPolynomial.IsHomogeneous.exists_eq_rename_killCompl_add_X_mul`), specializing to `Fin.succ`
 (`exists_eq_rename_succ_add_X_zero_mul`).
+and `MvPolynomial.isHomogeneous_iff_forall_mem_coeff_support_degree` characterizes homogeneity by
+the degrees of the exponents in `p.coeff.support`.
 Finally, `MvPolynomial.eval_eq_sum_homogeneousComponent_of_eval_smul` averages over the `n`-th
 roots of unity: if scaling the point by every `n`-th root of unity `ζ ^ j` scales the value by
 `(ζ ^ j) ^ a`, only the homogeneous components of degree congruent to `a` modulo `n` contribute.
@@ -401,6 +404,13 @@ variable {σ R : Type*}
 section CommSemiring
 
 variable [CommSemiring R]
+
+/-- A multivariate polynomial is homogeneous of degree `n` if and only if every exponent in the
+support of its coefficient function has degree `n`. -/
+theorem isHomogeneous_iff_forall_mem_coeff_support_degree {p : MvPolynomial σ R} {n : ℕ} :
+    p.IsHomogeneous n ↔ ∀ e ∈ p.coeff.support, e.degree = n := by
+  simp only [IsHomogeneous, IsWeightedHomogeneous, Finsupp.mem_support_iff,
+    Finsupp.degree_eq_weight_one, Pi.one_def]
 
 /-- A product of variables indexed by a finite type is homogeneous of degree the number of
 factors. -/
@@ -886,14 +896,8 @@ theorem mem_mul_span_pow_iff_exists_isHomogeneous {ι R : Type*} [CommSemiring R
   rw [mul_comm, ← Ideal.smul_eq_mul, mem_span_pow_smul_iff_exists_sum_smul (M := R) a ν K y,
     AddMonoidAlgebra.coeffEquiv.symm.exists_congr_left]
   refine exists_congr fun (F : MvPolynomial ι R) ↦ ?_
-  have hhom : (∀ e ∈ F.coeff.support, e.degree = ν) ↔ F.IsHomogeneous ν := by
-    simp only [MvPolynomial.IsHomogeneous, MvPolynomial.IsWeightedHomogeneous,
-      Finsupp.mem_support_iff, Finsupp.degree_eq_weight_one, Pi.one_def]
-  have hsum : (F.coeff.sum fun e x ↦ (e.prod fun i k ↦ a i ^ k) • x) = F.eval a := by
-    rw [MvPolynomial.eval_eq, Finsupp.sum]
-    exact Finset.sum_congr (MvPolynomial.finsupp_support_eq_support F) fun e _ ↦ by
-      rw [smul_eq_mul, mul_comm, Finsupp.prod]
-  simp only [Equiv.symm_symm, AddMonoidAlgebra.coeffEquiv_apply, hhom, hsum]
+  simp only [Equiv.symm_symm, AddMonoidAlgebra.coeffEquiv_apply,
+    ← isHomogeneous_iff_forall_mem_coeff_support_degree, ← eval_eq_coeff_sum_prod_pow_smul]
 
 end Ideal
 
