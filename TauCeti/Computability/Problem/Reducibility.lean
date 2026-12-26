@@ -30,10 +30,11 @@ effectiveness-based reducibilities, together with a fifth semantic reducibility 
 
 Uniform reductions are stated via `TauCeti.Oracle.Single.ComputesCharFun` from
 `TauCeti.Computability.SingleOracle.Characteristic`. The file proves that all five relations are
-preorders with the expected implications `≤_sW → ≤_W → ≤_c → ≤_ω` and `≤_sW → ≤_sc → ≤_c`,
-provides mixed-reducibility `Trans` instances for calculation chains across distinct
-reducibilities, characterizes `Problem.id` and `Problem.tj` via the complexity predicates of
-`TauCeti.Computability.Problem.Basic`, records that `≤_ω` preserves totality downward while `≤_c`
+preorders with the expected implications `≤_sW → ≤_W → ≤_c → ≤_ω` and `≤_sW → ≤_sc → ≤_c` (and the
+corresponding implications on equivalences), provides mixed `Trans` instances across distinct
+reducibilities and between each equivalence and its reducibility, characterizes `Problem.id` and
+`Problem.tj` via the complexity predicates of `TauCeti.Computability.Problem.Basic`, records that
+`≤_ω` preserves totality downward while `≤_c`
 preserves admitting computable solutions, low solutions, and cone avoidance downward and coding the
 jump upward (via `ComputableReducible.exists_instance_of_turingReducible`), and establishes
 `Problem.id ≤_sW Problem.tj` and `¬Problem.tj ≤_ω Problem.id`.
@@ -53,13 +54,14 @@ jump upward (via `ComputableReducible.exists_instance_of_turingReducible`), and 
 
 ## Main results
 
-* `IsPreorder` instances for all five reducibilities, and mixed-reducibility `Trans` instances for
-  every ordered pair of distinct reducibilities.
+* `IsPreorder` instances for all five reducibilities, and mixed `Trans` instances for every
+  ordered pair of distinct reducibilities and for each equivalence with its reducibility.
 * `StrongWeihrauchReducible.weihrauchReducible`,
   `StrongWeihrauchReducible.strongComputableReducible`,
   `WeihrauchReducible.computableReducible`,
   `StrongComputableReducible.computableReducible`,
-  `ComputableReducible.omegaModelReducible`: the hierarchy implications.
+  `ComputableReducible.omegaModelReducible`, and the corresponding implications on equivalences:
+  the hierarchy implications.
 * `admitsComputableSolutions_iff_computableReducible_id`,
   `weihrauchReducible_id_iff`,
   `codesJump_iff_tj_computableReducible`: characterizations of `Problem.id` and `Problem.tj`.
@@ -302,7 +304,7 @@ instance : IsPreorder Problem OmegaModelReducible where
   refl := .refl
   trans _ _ _ := OmegaModelReducible.trans
 
-/-! ### Implications between reducibilities -/
+/-! ### Implications between reducibilities and equivalences -/
 
 /-- Strong Weihrauch reducibility implies Weihrauch reducibility. -/
 theorem StrongWeihrauchReducible.weihrauchReducible {P Q : Problem} (h : P ≤_sW Q) : P ≤_W Q := by
@@ -351,7 +353,28 @@ theorem ComputableReducible.omegaModelReducible {P Q : Problem} (h : P ≤_c Q) 
   obtain ⟨Y, hY, hYred⟩ := hback Y' hY'
   exact ⟨Y, hY, hS.mem_of_turingReducible_join hXS hY'S hYred⟩
 
-/-! ### Mixed-reducibility transitivity instances -/
+/-- Strong Weihrauch equivalence implies Weihrauch equivalence. -/
+theorem StrongWeihrauchEquivalent.weihrauchEquivalent {P Q : Problem} (h : P ≡_sW Q) : P ≡_W Q :=
+  ⟨h.1.weihrauchReducible, h.2.weihrauchReducible⟩
+
+/-- Strong Weihrauch equivalence implies strong computable equivalence. -/
+theorem StrongWeihrauchEquivalent.strongComputableEquivalent {P Q : Problem} (h : P ≡_sW Q) :
+    P ≡_sc Q :=
+  ⟨h.1.strongComputableReducible, h.2.strongComputableReducible⟩
+
+/-- Weihrauch equivalence implies computable equivalence. -/
+theorem WeihrauchEquivalent.computableEquivalent {P Q : Problem} (h : P ≡_W Q) : P ≡_c Q :=
+  ⟨h.1.computableReducible, h.2.computableReducible⟩
+
+/-- Strong computable equivalence implies computable equivalence. -/
+theorem StrongComputableEquivalent.computableEquivalent {P Q : Problem} (h : P ≡_sc Q) : P ≡_c Q :=
+  ⟨h.1.computableReducible, h.2.computableReducible⟩
+
+/-- Computable equivalence implies `ω`-model equivalence. -/
+theorem ComputableEquivalent.omegaModelEquivalent {P Q : Problem} (h : P ≡_c Q) : P ≡_ω Q :=
+  ⟨h.1.omegaModelReducible, h.2.omegaModelReducible⟩
+
+/-! ### Mixed transitivity instances -/
 
 instance : Trans StrongWeihrauchReducible WeihrauchReducible WeihrauchReducible where
   trans h₁ h₂ := h₁.weihrauchReducible.trans h₂
@@ -412,6 +435,40 @@ instance : Trans ComputableReducible OmegaModelReducible OmegaModelReducible whe
 
 instance : Trans OmegaModelReducible ComputableReducible OmegaModelReducible where
   trans h₁ h₂ := h₁.trans h₂.omegaModelReducible
+
+instance :
+    Trans StrongWeihrauchEquivalent StrongWeihrauchReducible StrongWeihrauchReducible where
+  trans h₁ h₂ := h₁.1.trans h₂
+
+instance :
+    Trans StrongWeihrauchReducible StrongWeihrauchEquivalent StrongWeihrauchReducible where
+  trans h₁ h₂ := h₁.trans h₂.1
+
+instance : Trans WeihrauchEquivalent WeihrauchReducible WeihrauchReducible where
+  trans h₁ h₂ := h₁.1.trans h₂
+
+instance : Trans WeihrauchReducible WeihrauchEquivalent WeihrauchReducible where
+  trans h₁ h₂ := h₁.trans h₂.1
+
+instance :
+    Trans StrongComputableEquivalent StrongComputableReducible StrongComputableReducible where
+  trans h₁ h₂ := h₁.1.trans h₂
+
+instance :
+    Trans StrongComputableReducible StrongComputableEquivalent StrongComputableReducible where
+  trans h₁ h₂ := h₁.trans h₂.1
+
+instance : Trans ComputableEquivalent ComputableReducible ComputableReducible where
+  trans h₁ h₂ := h₁.1.trans h₂
+
+instance : Trans ComputableReducible ComputableEquivalent ComputableReducible where
+  trans h₁ h₂ := h₁.trans h₂.1
+
+instance : Trans OmegaModelEquivalent OmegaModelReducible OmegaModelReducible where
+  trans h₁ h₂ := h₁.1.trans h₂
+
+instance : Trans OmegaModelReducible OmegaModelEquivalent OmegaModelReducible where
+  trans h₁ h₂ := h₁.trans h₂.1
 
 /-! ### Preservation of totality and complexity predicates -/
 

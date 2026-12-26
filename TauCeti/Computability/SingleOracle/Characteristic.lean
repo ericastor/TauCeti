@@ -79,11 +79,10 @@ theorem ComputesCharFun.unique {O : ℕ →. ℕ} {Φ : Code} {X Y : Set ℕ}
 preimage `f ⁻¹' A` relative to any set oracle `A`. -/
 theorem exists_code_computesCharFun_preimage {f : ℕ → ℕ} (hf : Computable f) :
     ∃ c : Code, ∀ A : Set ℕ, ComputesCharFun A.oracle c (f ⁻¹' A) := by
-  classical
   obtain ⟨d, hd⟩ := Code.exists_code_of_computable hf
   refine ⟨.comp .oracle d, fun A => funext fun n => ?_⟩
-  rw [Code.eval_comp_oracle (hd _ n), Set.oracle_apply, Set.oracle_apply]
-  congr 1
+  rw [Code.eval_comp_oracle (hd _ n), Set.oracle_apply, Set.oracle_apply,
+    ← Set.indicator_comp_right, Pi.one_comp]
 
 /-- There is a single program extracting the left component from any parity join `A ⊕ B`. -/
 theorem exists_code_computesCharFun_join_left :
