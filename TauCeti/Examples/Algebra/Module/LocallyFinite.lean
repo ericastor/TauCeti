@@ -26,7 +26,7 @@ These examples check the behavior of `TauCeti.Module.IsLocallyFinite` and
 
 public section
 
-namespace TauCeti
+namespace TauCeti.Examples.LocallyFinite
 
 /-- Non-example: `𝔽₃[U^{±1}]` is not locally finite as a module over itself. -/
 example : ¬ Module.IsLocallyFinite (LaurentPolynomial (ZMod 3)) (LaurentPolynomial (ZMod 3)) := by
@@ -47,11 +47,43 @@ example {A B : Type*} [CommRing A] [CommRing B] [Algebra A B] (𝔭 : Ideal A) [
       𝔐.asIdeal.under A = 𝔭 ∧ Nontrivial (LocalizedModule.AtPrime 𝔐.asIdeal PUnit)} :=
   ⟨fun ⟨_, _, hnt⟩ ↦ not_subsingleton_iff_nontrivial.mpr hnt inferInstance⟩
 
+private theorem nontrivial_atPrime_prod_quotient_iff {B : Type*} [CommRing B]
+    {𝔐₁ 𝔐₂ : Ideal B} (hmax₁ : 𝔐₁.IsMaximal) (hmax₂ : 𝔐₂.IsMaximal)
+    (𝔐 : Ideal B) [𝔐.IsMaximal] :
+    Nontrivial (LocalizedModule.AtPrime 𝔐 ((B ⧸ 𝔐₁) × (B ⧸ 𝔐₂))) ↔ 𝔐 = 𝔐₁ ∨ 𝔐 = 𝔐₂ := by
+  rw [← Module.mem_support_iff (p := ⟨𝔐, inferInstance⟩)]
+  rw [Module.support_of_exact (f := LinearMap.inl B _ _) (g := LinearMap.snd B _ _)
+    Function.Exact.inl_snd LinearMap.inl_injective Prod.snd_surjective]
+  simp only [Set.mem_union, Module.support_of_algebra, PrimeSpectrum.mem_zeroLocus,
+    Ideal.Quotient.algebraMap_eq, Ideal.mk_ker, SetLike.coe_subset_coe]
+  exact ⟨fun h ↦ h.imp
+      (fun h₁ ↦ (hmax₁.eq_of_le ‹𝔐.IsMaximal›.ne_top h₁).symm)
+      (fun h₂ ↦ (hmax₂.eq_of_le ‹𝔐.IsMaximal›.ne_top h₂).symm),
+    fun h ↦ h.imp Eq.ge Eq.ge⟩
+
+private noncomputable def directSumEquivProdOfTwo {A ι : Type*} [Semiring A]
+    {F : ι → Type*} [∀ i, AddCommMonoid (F i)] [∀ i, Module A (F i)]
+    {i₁ i₂ : ι} (hne : i₁ ≠ i₂) (hmem : ∀ i, i = i₁ ∨ i = i₂) :
+    DirectSum ι F ≃ₗ[A] F i₁ × F i₂ := by
+  classical
+  exact
+    { toFun x := (x i₁, x i₂)
+      invFun p := DirectSum.of F i₁ p.1 + DirectSum.of F i₂ p.2
+      map_add' _ _ := Prod.ext (DirectSum.add_apply _ _ _) (DirectSum.add_apply _ _ _)
+      map_smul' _ _ := Prod.ext (DirectSum.smul_apply _ _ _) (DirectSum.smul_apply _ _ _)
+      left_inv x := DFinsupp.ext fun i ↦ by
+        rcases hmem i with rfl | rfl
+        · simp [DirectSum.of_eq_of_ne i₂ i _ hne]
+        · simp [DirectSum.of_eq_of_ne i₁ i _ hne.symm]
+      right_inv _ := Prod.ext
+        (by simp [DirectSum.of_eq_of_ne i₂ i₁ _ hne])
+        (by simp [DirectSum.of_eq_of_ne i₁ i₂ _ hne.symm]) }
+
 /-- Toy case: for `A = 𝔽₃`, `B = 𝔽₃[U^{±1}]`, and `M = B ⧸ (U - 1) × B ⧸ (U - 2)`, `M` is locally
 finite, its supported maximal ideals are precisely `(U - 1)` and `(U - 2)` (both lying over `⊥`),
 and `Module.IsLocallyFinite.atPrimeEquivDirectSumOver` splits `LocalizedModule.AtPrime ⊥ M` as the
 product of its localizations at `(U - 1)` and `(U - 2)`. -/
-example :
+theorem laurentPolynomial_prod_quotient_splitting :
     let B := LaurentPolynomial (ZMod 3)
     let ev₁ : B →+* ZMod 3 := LaurentPolynomial.eval₂ (RingHom.id (ZMod 3)) (1 : (ZMod 3)ˣ)
     let ev₂ : B →+* ZMod 3 := LaurentPolynomial.eval₂ (RingHom.id (ZMod 3)) (-1 : (ZMod 3)ˣ)
@@ -70,34 +102,35 @@ example :
   classical
   have : Fact (Nat.Prime 3) := ⟨Nat.prime_three⟩
   extract_lets B ev₁ ev₂ 𝔐₁ 𝔐₂ M
+  -- Evaluation at any unit of `𝔽₃` is surjective, so its kernel is maximal and contracts to `⊥`.
   let ev (u : (ZMod 3)ˣ) : B →+* ZMod 3 := LaurentPolynomial.eval₂ (RingHom.id (ZMod 3)) u
   have hsurj u : Function.Surjective (ev u) := fun c ↦ ⟨.C c, LaurentPolynomial.eval₂_C _ u c⟩
   have hmax u : (RingHom.ker (ev u)).IsMaximal := Ideal.Quotient.maximal_of_isField _
     ((RingHom.quotientKerEquivOfSurjective (hsurj u)).toMulEquiv.isField (Field.toIsField _))
   have hunder u : (RingHom.ker (ev u)).under (ZMod 3) = ⊥ := Ideal.ext fun c ↦ by
-    rw [Ideal.mem_under, RingHom.mem_ker, Ideal.mem_bot]; dsimp only [ev, B]
-    rw [LaurentPolynomial.algebraMap_apply, Algebra.algebraMap_self, RingHom.id_apply,
-      LaurentPolynomial.eval₂_C, RingHom.id_apply]
+    rw [Ideal.mem_under, RingHom.mem_ker, Ideal.mem_bot]
+    dsimp only [ev, B]
+    rw [LaurentPolynomial.algebraMap_apply, Algebra.algebraMap_self, RingHom.id_apply]
+    rw [LaurentPolynomial.eval₂_C, RingHom.id_apply]
+  -- The two evaluation kernels are distinguished by `U - 1`.
   have hne : 𝔐₁ ≠ 𝔐₂ := fun h ↦ by
     have h1 : (.T 1 - 1 : B) ∈ 𝔐₁ := RingHom.mem_ker.mpr <| by
-      dsimp only [ev₁]; rw [map_sub, map_one, LaurentPolynomial.eval₂_T]; simp
+      dsimp only [ev₁]
+      rw [map_sub, map_one, LaurentPolynomial.eval₂_T]
+      simp
     have h0 : (.T 1 - 1 : B) ∈ 𝔐₂ := h ▸ h1
-    rw [RingHom.mem_ker] at h0; dsimp only [ev₂] at h0
+    rw [RingHom.mem_ker] at h0
+    dsimp only [ev₂] at h0
     rw [map_sub, map_one, LaurentPolynomial.eval₂_T, zpow_one, Units.val_neg, Units.val_one] at h0
     have h3 : (3 : ZMod 3) = 0 := by simpa using ZMod.natCast_self 3
     exact one_ne_zero (by rw [show (1 : ZMod 3) = 3 + (-1 - 1) by ring, h3, h0, add_zero])
   have ⟨hmax₁, hmax₂⟩ : 𝔐₁.IsMaximal ∧ 𝔐₂.IsMaximal := ⟨hmax 1, hmax (-1)⟩
   have hfin u := Finite.of_equiv _ (RingHom.quotientKerEquivOfSurjective (hsurj u)).symm.toEquiv
   have ⟨_, _⟩ : Finite (B ⧸ 𝔐₁) ∧ Finite (B ⧸ 𝔐₂) := ⟨hfin 1, hfin (-1)⟩
+  -- The supported maximal ideals of `M` are precisely `𝔐₁` and `𝔐₂`.
   have hsupp (𝔐 : Ideal B) [𝔐.IsMaximal] :
-      Nontrivial (LocalizedModule.AtPrime 𝔐 M) ↔ 𝔐 = 𝔐₁ ∨ 𝔐 = 𝔐₂ := by
-    rw [← Module.mem_support_iff (p := ⟨𝔐, inferInstance⟩),
-      Module.support_of_exact (f := LinearMap.inl B _ _) (g := LinearMap.snd B _ _)
-        Function.Exact.inl_snd LinearMap.inl_injective Prod.snd_surjective]
-    simp only [Set.mem_union, Module.support_of_algebra, PrimeSpectrum.mem_zeroLocus,
-      Ideal.Quotient.algebraMap_eq, Ideal.mk_ker, SetLike.coe_subset_coe]
-    exact ⟨fun h ↦ h.imp (fun h₁ ↦ (hmax₁.eq_of_le ‹𝔐.IsMaximal›.ne_top h₁).symm)
-      (fun h₂ ↦ (hmax₂.eq_of_le ‹𝔐.IsMaximal›.ne_top h₂).symm), fun h ↦ h.imp Eq.ge Eq.ge⟩
+      Nontrivial (LocalizedModule.AtPrime 𝔐 M) ↔ 𝔐 = 𝔐₁ ∨ 𝔐 = 𝔐₂ :=
+    nontrivial_atPrime_prod_quotient_iff hmax₁ hmax₂ 𝔐
   let ι := {𝔐 : MaximalSpectrum B //
     𝔐.asIdeal.under (ZMod 3) = ⊥ ∧ Nontrivial (LocalizedModule.AtPrime 𝔐.asIdeal M)}
   let i₁ : ι := ⟨⟨𝔐₁, hmax₁⟩, hunder 1, (hsupp 𝔐₁).mpr (Or.inl rfl)⟩
@@ -105,18 +138,9 @@ example :
   have hi_ne : i₁ ≠ i₂ := fun h ↦ hne (congrArg (fun i : ι ↦ i.val.asIdeal) h)
   have hi_mem (i : ι) : i = i₁ ∨ i = i₂ := ((hsupp i.val.asIdeal).mp i.property.2).imp
     (Subtype.ext ∘ MaximalSpectrum.ext) (Subtype.ext ∘ MaximalSpectrum.ext)
-  let F (i : ι) := LocalizedModule.AtPrime i.val.asIdeal M
-  let split : DirectSum ι F ≃ₗ[ZMod 3] F i₁ × F i₂ := {
-    toFun x := (x i₁, x i₂), invFun p := DirectSum.of F i₁ p.1 + DirectSum.of F i₂ p.2
-    map_add' _ _ := Prod.ext (DirectSum.add_apply _ _ _) (DirectSum.add_apply _ _ _)
-    map_smul' _ _ := Prod.ext (DirectSum.smul_apply _ _ _) (DirectSum.smul_apply _ _ _)
-    left_inv x := DFinsupp.ext fun i ↦ (hi_mem i).elim
-      (fun h ↦ by subst h; simp [DirectSum.of_eq_of_ne i₂ i₁ _ hi_ne])
-      (fun h ↦ by subst h; simp [DirectSum.of_eq_of_ne i₁ i₂ _ hi_ne.symm])
-    right_inv _ := Prod.ext (by simp [DirectSum.of_eq_of_ne i₂ i₁ _ hi_ne])
-      (by simp [DirectSum.of_eq_of_ne i₁ i₂ _ hi_ne.symm]) }
   exact ⟨inferInstance, hmax₁, hmax₂, hne, hunder 1, hunder (-1), inferInstance, hsupp,
-    ⟨(Module.IsLocallyFinite.atPrimeEquivDirectSumOver B M ⊥).trans split⟩⟩
+    ⟨(Module.IsLocallyFinite.atPrimeEquivDirectSumOver B M ⊥).trans
+      (directSumEquivProdOfTwo hi_ne hi_mem)⟩⟩
 
 /-- A locally finite module supported at a maximal ideal lying over `𝔪' ≠ 𝔪` vanishes after
 localizing at `𝔪`, while its localization at `𝔐` is nontrivial. -/
@@ -139,4 +163,4 @@ example {A B : Type*} [CommRing A] [CommRing B] [Algebra A B]
       rw [Algebra.smul_def, Ideal.Quotient.algebraMap_eq, ← map_mul]
       exact Ideal.Quotient.eq_zero_iff_mem.mpr (𝔐.mul_mem_right b hr)⟩
 
-end TauCeti
+end TauCeti.Examples.LocallyFinite

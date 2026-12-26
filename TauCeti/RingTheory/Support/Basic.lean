@@ -54,10 +54,10 @@ An `A`-module whose annihilator quotient `A ⧸ Module.annihilator A M` is Artin
 (`Module.finite_support_of_isArtinianRing_quotient_annihilator`), and in particular every module
 that is finite as a set has finite support (`Module.finite_support_of_finite`). If every cyclic
 submodule of `M` is Artinian, every prime in `Module.support A M` is maximal
-(`Module.isMaximal_of_mem_support_of_isArtinian_span`). For any prime `P` and module `M`, a fraction
-`x / s` in `LocalizedModule.AtPrime P M` vanishes if and only if `(A ∙ x).annihilator ≰ P`
-(`LocalizedModule.mk_eq_zero_iff_not_annihilator_le`), and `(b • x) / s` vanishes if and only if
-some element outside `P` multiplies `b` into `(A ∙ x).annihilator`
+(`Module.isMaximal_of_mem_support_of_isArtinian_span_singleton`). For any prime `P` and module
+`M`, a fraction `x / s` in `LocalizedModule.AtPrime P M` vanishes if and only if
+`(A ∙ x).annihilator ≰ P` (`LocalizedModule.mk_eq_zero_iff_not_annihilator_le`), and `(b • x) / s`
+vanishes if and only if some element outside `P` multiplies `b` into `(A ∙ x).annihilator`
 (`LocalizedModule.mk_smul_eq_zero_iff`).
 -/
 
@@ -202,12 +202,13 @@ theorem finite_support_of_finite {M : Type*} [AddCommGroup M] [Module A M]
 
 /-- If every cyclic submodule of an `A`-module `M` is Artinian, then every prime ideal in
 `Module.support A M` is maximal. -/
-theorem isMaximal_of_mem_support_of_isArtinian_span {M : Type*} [AddCommGroup M] [Module A M]
-    (hM : ∀ x : M, IsArtinian A (A ∙ x)) {P : PrimeSpectrum A} (hP : P ∈ Module.support A M) :
+theorem isMaximal_of_mem_support_of_isArtinian_span_singleton {M : Type*} [AddCommGroup M]
+    [Module A M] (hM : ∀ x : M, IsArtinian A (A ∙ x)) {P : PrimeSpectrum A}
+    (hP : P ∈ Module.support A M) :
     P.asIdeal.IsMaximal := by
   obtain ⟨x, hx⟩ := (Module.mem_support_iff_exists_annihilator (R := A) (M := M)).mp hP
   have : IsArtinianRing (A ⧸ (A ∙ x).annihilator) :=
-    TauCeti.isArtinianRing_quotient_annihilator_span (hM x)
+    TauCeti.isArtinianRing_quotient_annihilator_span_singleton (hM x)
   have : IsArtinianRing (A ⧸ P.asIdeal) :=
     (Ideal.Quotient.factor_surjective hx).isArtinianRing
   have : IsDomain (A ⧸ P.asIdeal) := Ideal.Quotient.isDomain P.asIdeal

@@ -277,6 +277,11 @@ theorem restrictScalarsEquiv_symm_mk (x : P) (t : T) :
   restrictScalarsEquivOfEq_symm_mk T A P _ rfl x t _
 
 @[simp]
+theorem restrictScalarsEquiv_symm_mk_one (x : P) :
+    (restrictScalarsEquiv T A P).symm (mk x 1) = mk x 1 :=
+  restrictScalarsEquivOfEq_symm_mk_one T A P _ rfl x
+
+@[simp]
 theorem restrictScalarsEquiv_mk (x : P) (t : T) :
     restrictScalarsEquiv T A P (mk x t) =
       mk x ⟨algebraMap R A t, Algebra.mem_algebraMapSubmonoid_of_mem t⟩ :=

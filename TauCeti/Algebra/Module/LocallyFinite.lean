@@ -16,6 +16,7 @@ import Mathlib.Algebra.Module.Torsion.Basic
 import Mathlib.RingTheory.Artinian.Module
 import Mathlib.RingTheory.Ideal.Quotient.Operations
 import Mathlib.RingTheory.IntegralDomain
+import TauCeti.Algebra.DirectSum.Module
 import TauCeti.RingTheory.Support.Basic
 
 /-!
@@ -94,6 +95,17 @@ theorem Module.isLocallyFinite_iff_finite_span_singleton :
     Module.IsLocallyFinite R M ↔ ∀ x : M, Finite (R ∙ x) :=
   ⟨fun h ↦ h.finite_span_singleton, fun h ↦ ⟨h⟩⟩
 
+private theorem finite_biSup_of_finite {ι : Type*} (s : Finset ι)
+    (S : ι → Submodule R M) (hS : ∀ i ∈ s, Set.Finite (S i : Set M)) :
+    Set.Finite ((⨆ i ∈ s, S i : Submodule R M) : Set M) := by
+  classical
+  induction s using Finset.induction_on with
+  | empty => simp
+  | insert i t _ ih =>
+    rw [Finset.iSup_insert, Submodule.coe_sup]
+    exact (hS i (Finset.mem_insert_self i t)).add
+      (ih fun j hj ↦ hS j (Finset.mem_insert_of_mem hj))
+
 /-- A module is locally finite if and only if every finitely generated submodule is finite as a
 set. -/
 theorem Module.isLocallyFinite_iff_forall_fg :
@@ -102,11 +114,10 @@ theorem Module.isLocallyFinite_iff_forall_fg :
   · intro h S hS
     obtain ⟨s, rfl⟩ := hS
     have hfin : Set.Finite ((Submodule.span R (s : Set M) : Submodule R M) : Set M) := by
-      classical
-      refine s.induction_on (by simp) fun a t _ ih ↦ ?_
-      rw [Finset.coe_insert, Submodule.span_insert, Submodule.coe_sup]
-      have := h.finite_span_singleton a
-      exact (Set.toFinite (R ∙ a : Set M)).add ih
+      rw [Submodule.span_eq_iSup_of_singleton_spans]
+      exact finite_biSup_of_finite s (fun a ↦ R ∙ a) fun a _ ↦
+        have := h.finite_span_singleton a
+        Set.toFinite (R ∙ a : Set M)
     exact hfin.to_subtype
   · intro h
     exact ⟨fun x ↦ h (R ∙ x) (Submodule.fg_span_singleton x)⟩
@@ -214,13 +225,10 @@ instance directSum {ι : Type*} {F : ι → Type*}
   rw [Module.isLocallyFinite_iff_exists_finite_submodule]
   intro x
   have hfin_sup : Set.Finite ((⨆ i ∈ x.support, (R ∙ x i).map (DirectSum.lof R ι F i) :
-      Submodule R (⨁ i, F i)) : Set (⨁ i, F i)) := by
-    refine x.support.induction_on (by simp) fun i s _ ih ↦ ?_
-    rw [Finset.iSup_insert, Submodule.coe_sup]
-    have := Module.IsLocallyFinite.finite_span_singleton (R := R) (x i)
-    have h1 : Set.Finite (((R ∙ x i).map (DirectSum.lof R ι F i) : Submodule R (⨁ i, F i)) :
-        Set (⨁ i, F i)) := (Set.toFinite _).image (DirectSum.lof R ι F i)
-    exact h1.add ih
+      Submodule R (⨁ i, F i)) : Set (⨁ i, F i)) :=
+    finite_biSup_of_finite x.support (fun i ↦ (R ∙ x i).map (DirectSum.lof R ι F i)) fun i _ ↦
+      have := Module.IsLocallyFinite.finite_span_singleton (R := R) (x i)
+      (Set.toFinite (R ∙ x i : Set (F i))).image (DirectSum.lof R ι F i)
   refine ⟨⨆ i ∈ x.support, (R ∙ x i).map (DirectSum.lof R ι F i), hfin_sup, ?_⟩
   have hmem : (∑ i ∈ x.support, DirectSum.of F i (x i)) ∈
       ⨆ i ∈ x.support, (R ∙ x i).map (DirectSum.lof R ι F i) :=
@@ -236,13 +244,8 @@ theorem of_iSup_range_eq_top {ι : Type*} {F : ι → Type*}
     (f : ∀ i, F i →ₗ[R] M) (h : ⨆ i, LinearMap.range (f i) = ⊤) :
     Module.IsLocallyFinite R M := by
   classical
-  refine of_surjective (DirectSum.toModule R ι M f) fun x ↦ ?_
-  have hx : x ∈ ⨆ i, LinearMap.range (f i) := h ▸ Submodule.mem_top
-  refine Submodule.iSup_induction
-    (motive := fun x ↦ x ∈ LinearMap.range (DirectSum.toModule R ι M f))
-    (fun i ↦ LinearMap.range (f i)) hx ?_ ⟨0, map_zero _⟩ fun _ _ ↦ add_mem
-  rintro i _ ⟨y, rfl⟩
-  exact ⟨DirectSum.lof R ι F i y, DirectSum.toModule_lof R i y⟩
+  exact of_surjective (DirectSum.toModule R ι M f)
+    (LinearMap.range_eq_top.mp ((DirectSum.range_toModule f).trans h))
 
 /-- If a family of locally finite submodules spans `M`, then `M` is locally finite. -/
 theorem of_iSup_eq_top {ι : Type*} (S : ι → Submodule R M) [∀ i, Module.IsLocallyFinite R (S i)]
@@ -328,7 +331,7 @@ theorem finite_quotient_of_mem_support [Module.IsLocallyFinite R M]
 /-- Every prime ideal in the support of a locally finite module is maximal. -/
 theorem isMaximal_of_mem_support [Module.IsLocallyFinite R M]
     {P : PrimeSpectrum R} (hP : P ∈ _root_.Module.support R M) : P.asIdeal.IsMaximal :=
-  _root_.Module.isMaximal_of_mem_support_of_isArtinian_span
+  _root_.Module.isMaximal_of_mem_support_of_isArtinian_span_singleton
     (isArtinian_span_singleton (R := R) (M := M)) hP
 
 /-- If `M` is a locally finite `B`-module and `B` is an `A`-algebra, then every prime ideal in
