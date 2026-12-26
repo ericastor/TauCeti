@@ -134,8 +134,7 @@ private theorem gaussianPDF_inv_diagonal_mul_one_sub (μ : S → ℝ) {C : Matri
       gaussianPDF (μ i + ∑ j ∈ univ.erase i, C i j * (x j - μ j)) (κ i) := by
   intro Q
   have hentry (j : S) : Q i j = (κ i : ℝ)⁻¹ * (1 - C) i j := by
-    change ((diagonal fun j ↦ (κ j : ℝ))⁻¹ * (1 - C)) i j = _
-    rw [inv_diagonal_of_ne_zero hκ, diagonal_mul, Pi.inv_apply]
+    simp only [Q, inv_diagonal_of_ne_zero hκ, diagonal_mul, Pi.inv_apply]
   rw [hentry, Matrix.sub_apply, one_apply_eq, hCi, sub_zero, mul_one, inv_inv, Real.toNNReal_coe]
   congr 1
   rw [sub_eq_add_neg, Finset.mul_sum, ← Finset.sum_neg_distrib]
@@ -290,7 +289,7 @@ theorem HasGaussianFullConditionals.eq_mul_exp {π : (S → ℝ) → ℝ≥0} {�
   have hκr : ∀ i, (κ i : ℝ) ≠ 0 := fun i ↦ NNReal.coe_ne_zero.mpr (hκ i)
   set Q : Matrix S S ℝ := (diagonal fun i ↦ (κ i : ℝ))⁻¹ * (1 - C)
   have hQsymm : Q.IsSymm :=
-    isSymm_inv_diagonal_mul hκr fun i j hij ↦ by
+    isSymm_inv_diagonal_mul fun i j hij ↦ by
       simp [one_apply_ne hij, one_apply_ne hij.symm, h.mul_eq_mul (hκ i) (hκ j)]
   set π' : (S → ℝ) → ℝ≥0 := fun z ↦ (Real.exp (-((z - μ) ⬝ᵥ Q *ᵥ (z - μ)) / 2)).toNNReal
   have hπ' : HasGaussianFullConditionals π' μ C κ := fun i x ↦
@@ -323,7 +322,7 @@ theorem eq_gaussianDensity_of_hasGaussianFullConditionals {π : (S → ℝ) → 
     fun i j ↦ h.mul_eq_mul (hκ' i) (hκ' j)
   set Q : Matrix S S ℝ := (diagonal fun i ↦ (κ i : ℝ))⁻¹ * (1 - C)
   have hQherm : Q.IsHermitian :=
-    isHermitian_iff_isSymm.2 <| isSymm_inv_diagonal_mul hκr fun i j hij ↦ by
+    isHermitian_iff_isSymm.2 <| isSymm_inv_diagonal_mul fun i j hij ↦ by
       simp [one_apply_ne hij, one_apply_ne hij.symm, hsymm i j]
   have hexp (x : S → ℝ) : (π x : ℝ) = (π μ : ℝ) * Real.exp (-((x - μ) ⬝ᵥ Q *ᵥ (x - μ)) / 2) :=
     h.eq_mul_exp hκ' hC x

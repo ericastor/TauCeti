@@ -102,7 +102,7 @@ theorem posDef_of_abs_mul_degree_lt_one {V : Type*} [Fintype V] [DecidableEq V]
     (hκG : ∀ i j, G.Adj i j → κ i = κ j) (hdeg : ∀ i, |φ| * G.degree i < 1) :
     ((diagonal κ)⁻¹ * (1 - φ • G.adjMatrix ℝ)).PosDef := by
   have hH : ((diagonal κ)⁻¹ * (1 - φ • G.adjMatrix ℝ)).IsHermitian :=
-    isHermitian_iff_isSymm.2 <| isSymm_inv_diagonal_mul (fun i ↦ (hκ i).ne') fun i j hij ↦ by
+    isHermitian_iff_isSymm.2 <| isSymm_inv_diagonal_mul fun i j hij ↦ by
       by_cases hadj : G.Adj i j
       · simp [one_apply_ne hij, one_apply_ne hij.symm, adjMatrix_apply, hadj, hadj.symm,
           hκG i j hadj]
